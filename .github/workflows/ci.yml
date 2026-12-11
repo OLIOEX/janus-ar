@@ -38,9 +38,10 @@ jobs:
           - 3306:3306
         options: >-
           --health-cmd "mysqladmin ping"
-          --health-interval 10s
+          --health-start-period 5s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 15
       postgres:
         image: postgres:${{ matrix.postgres }}
         env:
@@ -51,9 +52,10 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d test"
-          --health-interval 10s
+          --health-start-period 5s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
       # Ruby 4.0 has no precompiled `pg` build, so it compiles against libpq.
