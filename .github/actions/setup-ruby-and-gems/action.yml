@@ -1,0 +1,40 @@
+name: Set up Ruby and gems
+description: >-
+  ruby/setup-ruby with a gem cache that only main saves. setup-ruby's own bundler-cache saves on every branch and
+  pull request, which filled the repository's cache storage; branches and pull requests still restore main's.
+inputs:
+  ruby-version:
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ inputs.ruby-version }}
+    - id: gems
+      shell: bash
+      run: |
+        bundle config set --local path "$PWD/vendor/bundle"
+        lockfile="${BUNDLE_GEMFILE:-Gemfile}.lock"
+        if [ -f "$lockfile" ]; then
+          bundle config set --local deployment true
+        else
+          bundle lock
+        fi
+        . /etc/os-release
+        prefix="gems-$ID-$VERSION_ID-${{ runner.arch }}-ruby-$(ruby -e 'print RUBY_VERSION')-$lockfile-"
+        echo "key-prefix=$prefix" >> "$GITHUB_OUTPUT"
+        echo "key=$prefix$(sha256sum "$lockfile" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+    - id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: vendor/bundle
+        key: ${{ steps.gems.outputs.key }}
+        restore-keys: ${{ steps.gems.outputs.key-prefix }}
+    - shell: bash
+      run: bundle install --jobs 4 && bundle clean
+    - if: github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: vendor/bundle
+        key: ${{ steps.gems.outputs.key }}

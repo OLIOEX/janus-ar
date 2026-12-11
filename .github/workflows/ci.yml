@@ -59,10 +59,9 @@ jobs:
       # Ruby 4.0 has no precompiled `pg` build, so it compiles against libpq.
       - name: Install libpq headers
         run: sudo apt-get update && sudo apt-get install -y libpq-dev
-      - uses: ruby/setup-ruby@v1
+      - uses: ./.github/actions/setup-ruby-and-gems
         with:
           ruby-version: ${{ matrix.ruby }}
-          bundler-cache: true
       - run: |
           mysql -e "CREATE USER 'replica'@'%' IDENTIFIED BY 'replica_password';" -u root -p${{ env.MYSQL_PASSWORD || 'password' }} -h 127.0.0.1
           mysql -e "GRANT SELECT ON test.* TO 'replica'@'%'" -u root -p${{ env.MYSQL_PASSWORD || 'password' }} -h 127.0.0.1
@@ -98,9 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: ./.github/actions/setup-ruby-and-gems
         with:
           ruby-version: '3.2'
-          bundler-cache: true
       - run: |
           bundle exec rubocop --parallel --color
